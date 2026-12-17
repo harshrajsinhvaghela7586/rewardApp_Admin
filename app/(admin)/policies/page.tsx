@@ -103,67 +103,20 @@ export default function Policies() {
         const users =
           response?.users || [];
 
-        await Promise.all(
-          users.map(async (user: any) => {
-            if (!user?._id) return;
+        // The users list already says whether each user has a policy: no extra request per user
+        const policiesByUser: Record<string, any> = {};
 
-            setPolicies((previous) => ({
-              ...previous,
-              [user._id]: {
-                loading: true,
-                policy: null,
-                error: "",
-              },
-            }));
+        users.forEach((user: any) => {
+          if (!user?._id) return;
 
-            try {
-              const result =
-                await adminApi.policy(
-                  user._id
-                );
+          policiesByUser[user._id] = {
+            loading: false,
+            policy: user.policy || null,
+            error: "",
+          };
+        });
 
-              if (
-                currentRequest !==
-                requestId.current
-              ) {
-                return;
-              }
-
-              setPolicies(
-                (previous) => ({
-                  ...previous,
-                  [user._id]: {
-                    loading: false,
-                    policy:
-                      result?.policy ||
-                      null,
-                    error: "",
-                  },
-                })
-              );
-            } catch (err: any) {
-              if (
-                currentRequest !==
-                requestId.current
-              ) {
-                return;
-              }
-
-              setPolicies(
-                (previous) => ({
-                  ...previous,
-                  [user._id]: {
-                    loading: false,
-                    policy: null,
-                    error:
-                      err?.message ||
-                      "Unable to load",
-                  },
-                })
-              );
-            }
-          })
-        );
+        setPolicies(policiesByUser);
       } catch (err: any) {
         if (
           currentRequest !==

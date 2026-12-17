@@ -142,6 +142,21 @@ export default function BannersPage() {
   ) {
     const file = e.target.files?.[0] || null;
 
+    // Same rules as the server: JPG, PNG or WEBP, up to 5 MB
+    if (file) {
+      const okType = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+
+      if (!okType || file.size > 5 * 1024 * 1024) {
+        alert(
+          !okType
+            ? "Only JPG, PNG or WEBP images are allowed."
+            : "Image must be smaller than 5 MB."
+        );
+        e.target.value = "";
+        return;
+      }
+    }
+
     setForm((prev) => ({
       ...prev,
       image: file,

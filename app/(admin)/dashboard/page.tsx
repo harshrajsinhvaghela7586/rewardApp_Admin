@@ -382,12 +382,16 @@ export default function Applications() {
 
             <tbody>
               {users.map((user: any) => {
+                // A previous insurance document is only needed when the customer answered "Yes"
+                const needsPolicyDoc = user.claimedPrevious !== "no";
                 const documents = [
                   user.rcFileUrl,
-                  user.previousPolicyUrl,
-                  user.aadhaarUrl,
+                  needsPolicyDoc ? user.previousPolicyUrl : null,
+                  user.aadhaarFrontUrl,
+                  user.aadhaarBackUrl,
                   user.panUrl,
                 ].filter(Boolean).length;
+                const documentsNeeded = needsPolicyDoc ? 5 : 4;
 
                 const status =
                   user.status || "pending";
@@ -410,7 +414,7 @@ export default function Applications() {
 
                     <td>
                       <span className="badge neutral">
-                        {documents}/4
+                        {documents}/{documentsNeeded}
                       </span>
                     </td>
 

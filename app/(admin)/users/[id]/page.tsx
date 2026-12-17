@@ -11,19 +11,22 @@ import {
   ArrowLeft,
   ExternalLink,
   FileText,
+  Ban,
+  CheckCircle2,
   Gift,
   RefreshCw,
   Trash2,
   Upload,
   UserRound,
 } from "lucide-react";
-import { useParams } from "next/navigation";
-import { adminApi } from "../../../../lib/api";
+import { useParams, useRouter } from "next/navigation";
+import { adminApi, openPrivateFile } from "../../../../lib/api";
 
 const MAX_POLICY_SIZE =
   10 * 1024 * 1024;
 
 type LoadingAction =
+  | "status"
   | "page"
   | "upload"
   | "delete"
@@ -35,6 +38,8 @@ export default function UserDetail() {
     useParams<{ id: string }>();
 
   const id = params?.id;
+
+  const router = useRouter();
 
   const [data, setData] =
     useState<any>(null);
@@ -263,6 +268,74 @@ export default function UserDetail() {
     );
   }
 
+  /*
+   * Block / unblock the customer. A blocked customer cannot log in or use the app.
+   */
+  async function handleToggleBlock() {
+    if (!id || !data?.user) return;
+
+    const blocking = data.user.status !== "blocked";
+
+    const ok = window.confirm(
+      blocking
+        ? "Block this user? They will not be able to log in or use the app."
+        : "Unblock this user?"
+    );
+
+    if (!ok) return;
+
+    try {
+      setError("");
+      setAction("status" as LoadingAction);
+
+      await adminApi.updateUser(id, {
+        status: blocking ? "blocked" : "active",
+      });
+
+      await load(false);
+    } catch (err: any) {
+      setError(err?.message || "Unable to update the user.");
+    } finally {
+      setAction("");
+    }
+  }
+
+  /*
+   * Delete the customer and all of their data (super admin only; the server checks this too).
+   */
+  async function handleDeleteUser() {
+    if (!id || !data?.user) return;
+
+    const ok = window.confirm(
+      "Permanently delete this user, their documents, policy and reward cards? This cannot be undone."
+    );
+
+    if (!ok) return;
+
+    try {
+      setError("");
+      setAction("status" as LoadingAction);
+
+      await adminApi.deleteUser(id);
+
+      router.push("/users");
+    } catch (err: any) {
+      setError(err?.message || "Unable to delete the user.");
+      setAction("");
+    }
+  }
+
+  async function handleOpenFile(field: string) {
+    if (!id) return;
+
+    try {
+      setError("");
+      await openPrivateFile(id, field);
+    } catch (err: any) {
+      setError(err?.message || "Unable to open the document.");
+    }
+  }
+
   return (
     <div className="page">
       {/* Header */}
@@ -300,6 +373,33 @@ export default function UserDetail() {
           </div>
         </div>
 
+        <div className="actions">
+        <button
+          type="button"
+          className={user?.status === "blocked" ? "btn" : "btn danger"}
+          onClick={handleToggleBlock}
+          disabled={action !== ""}
+        >
+          {user?.status === "blocked" ? (
+            <CheckCircle2 size={15} />
+          ) : (
+            <Ban size={15} />
+          )}
+          <span>
+            {user?.status === "blocked" ? "Unblock user" : "Block user"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="btn danger"
+          onClick={handleDeleteUser}
+          disabled={action !== ""}
+        >
+          <Trash2 size={15} />
+          <span>Delete user</span>
+        </button>
+
         <button
           type="button"
           className="btn"
@@ -325,6 +425,7 @@ export default function UserDetail() {
               : "Refresh"}
           </span>
         </button>
+        </div>
       </div>
 
       {/* Error */}
@@ -498,6 +599,7 @@ export default function UserDetail() {
     <DocumentRow
       label="RC"
       url={user?.rcFileUrl}
+      onOpen={() => handleOpenFile("rc")}
     />
 
     <DocumentRow
@@ -505,6 +607,7 @@ export default function UserDetail() {
       url={
         user?.previousPolicyUrl
       }
+      onOpen={() => handleOpenFile("previousPolicy")}
     />
 
     <DocumentRow
@@ -512,6 +615,7 @@ export default function UserDetail() {
       url={
         user?.aadhaarFrontUrl
       }
+      onOpen={() => handleOpenFile("aadhaarFront")}
     />
 
     <DocumentRow
@@ -519,11 +623,13 @@ export default function UserDetail() {
       url={
         user?.aadhaarBackUrl
       }
+      onOpen={() => handleOpenFile("aadhaarBack")}
     />
 
     <DocumentRow
       label="PAN"
       url={user?.panUrl}
+      onOpen={() => handleOpenFile("pan")}
     />
   </div>
 </section>
@@ -600,22 +706,15 @@ export default function UserDetail() {
 
               <div className="actions">
                 {policy.policyFileUrl && (
-                  <a
+                  <button
+                    type="button"
                     className="btn"
-                    href={
-                      policy.policyFileUrl
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    onClick={() => handleOpenFile("policy")}
                   >
-                    <ExternalLink
-                      size={15}
-                    />
+                    <ExternalLink size={15} />
 
-                    <span>
-                      View
-                    </span>
-                  </a>
+                    <span>View</span>
+                  </button>
                 )}
 
                 <button
@@ -886,9 +985,11 @@ function StatusBadge({
 function DocumentRow({
   label,
   url,
+  onOpen,
 }: {
   label: string;
   url?: string;
+  onOpen: () => void;
 }) {
   return (
     <div className="doc">
@@ -909,18 +1010,17 @@ function DocumentRow({
       </div>
 
       {url ? (
-        <a
+        <button
+          type="button"
           className="btn"
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
+          onClick={onOpen}
         >
           <ExternalLink
             size={15}
           />
 
           <span>View</span>
-        </a>
+        </button>
       ) : (
         <span className="badge neutral">
           Missing

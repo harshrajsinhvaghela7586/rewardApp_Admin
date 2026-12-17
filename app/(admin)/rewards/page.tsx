@@ -108,76 +108,26 @@ export default function Rewards() {
           response?.users || [];
 
         /*
-         * Fetch reward statistics only
-         * for users visible on this page.
+         * The users list already carries each user's reward statistics,
+         * so no extra request per user is needed.
          */
-        await Promise.all(
-          users.map(
-            async (user: any) => {
-              if (!user?._id) {
-                return;
-              }
+        const statsByUser: Record<string, any> = {};
 
-              setRewardStats(
-                (previous) => ({
-                  ...previous,
-                  [user._id]: {
-                    loading: true,
-                    stats: null,
-                    error: "",
-                  },
-                })
-              );
+        users.forEach((user: any) => {
+          if (!user?._id) return;
 
-              try {
-                const response =
-                  await adminApi.cards(
-                    user._id
-                  );
+          statsByUser[user._id] = {
+            loading: false,
+            stats: user.rewardStats || {
+              totalIssued: 0,
+              totalAmount: 0,
+              totalRedeemed: 0,
+            },
+            error: "",
+          };
+        });
 
-                if (
-                  currentRequest !==
-                  requestId.current
-                ) {
-                  return;
-                }
-
-                setRewardStats(
-                  (previous) => ({
-                    ...previous,
-                    [user._id]: {
-                      loading: false,
-                      stats:
-                        response?.stats ||
-                        null,
-                      error: "",
-                    },
-                  })
-                );
-              } catch (err: any) {
-                if (
-                  currentRequest !==
-                  requestId.current
-                ) {
-                  return;
-                }
-
-                setRewardStats(
-                  (previous) => ({
-                    ...previous,
-                    [user._id]: {
-                      loading: false,
-                      stats: null,
-                      error:
-                        err?.message ||
-                        "Unable to load",
-                    },
-                  })
-                );
-              }
-            }
-          )
-        );
+        setRewardStats(statsByUser);
       } catch (err: any) {
         if (
           currentRequest !==

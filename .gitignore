@@ -9,7 +9,7 @@ node_modules/
 .next/
 out/
 .vercel/
-
+admin.zip
 # =========================
 # Environment variables
 # =========================

@@ -6,7 +6,14 @@ export async function api<T=any>(path:string,opt:RequestInit={}):Promise<T>{
  if(token)h.set("Authorization",`Bearer ${token}`);
  const r=await fetch(BASE+path,{...opt,headers:h,cache:"no-store"});
  const t=await r.text();let d:any={};try{d=t?JSON.parse(t):{}}catch{d={message:t}}
- if(!r.ok){if(r.status===401&&typeof window!=="undefined"){localStorage.removeItem("adminToken");localStorage.removeItem("adminUser")}throw new Error(d.message||"Request failed")}
+ if(!r.ok){
+  // Session expired or token invalid (not a wrong-password answer on the login screen): go back to the login page
+  if(r.status===401&&typeof window!=="undefined"&&!path.startsWith("/admin/login")){
+   localStorage.removeItem("adminToken");localStorage.removeItem("adminUser");
+   if(!window.location.pathname.startsWith("/login"))window.location.replace("/login");
+  }
+  throw new Error(d.message||"Request failed")
+ }
  return d;
 }
 export const adminApi={
@@ -21,6 +28,8 @@ export const adminApi={
  uploadPolicy:(id:string,f:File)=>{const x=new FormData();x.append("policy",f);return api("/admin/users/"+id+"/policy",{method:"POST",body:x})},
  deletePolicy:(id:string)=>api("/admin/users/"+id+"/policy",{method:"DELETE"}),
  cards:(id:string)=>api("/admin/users/"+id+"/scratch-cards"),
+ // Documents are private: ask for a short-lived (2 minute) link, then open it
+ fileLink:(id:string,field:string)=>api("/admin/users/"+id+"/files/"+field+"/link"),
  /* ================================================= */
 /* BANNERS */
 /* ================================================= */
@@ -136,3 +145,15 @@ deleteBanner: (id: string) =>
  issue:(id:string,amount:number)=>api("/admin/users/"+id+"/scratch-card",{method:"POST",body:JSON.stringify({amount,currency:"INR"})})
 };
 
+
+// Opens a private document in a new tab. The tab is opened first (so pop-up blockers allow it), then pointed at the link.
+export async function openPrivateFile(userId:string,field:string){
+ const w=window.open("about:blank","_blank");
+ try{
+  const {url}=await adminApi.fileLink(userId,field);
+  if(w)w.location.href=url;else window.location.href=url;
+ }catch(e){
+  if(w)w.close();
+  throw e;
+ }
+}

@@ -106,15 +106,23 @@ export default function Users() {
     );
   }, [page, status, loadUsers]);
 
+  const hadSearchRef = useRef(false);
+
   /*
    * 3 second search debounce.
    */
   useEffect(() => {
     const trimmedQuery = query.trim();
 
-    if (!trimmedQuery) {
+    // Nothing typed yet: nothing to do (the first effect already loads the list)
+    if (!trimmedQuery && !hadSearchRef.current) {
       return;
     }
+
+    hadSearchRef.current = !!trimmedQuery;
+
+    // An emptied search box reloads the full list straight away (no waiting)
+    const delay = trimmedQuery ? SEARCH_DEBOUNCE : 0;
 
     const timer = window.setTimeout(() => {
       setPage((currentPage) => {
@@ -131,7 +139,7 @@ export default function Users() {
 
         return currentPage;
       });
-    }, SEARCH_DEBOUNCE);
+    }, delay);
 
     return () => {
       window.clearTimeout(timer);
