@@ -1,2 +1,54 @@
-"use client";import{useEffect,useState}from"react";import Link from"next/link";import{Eye,Search}from"lucide-react";import{adminApi}from"../../../lib/api";
-export default function Applications(){const[d,setD]=useState<any>();const[q,setQ]=useState("");const[p,setP]=useState(1);const load=()=>adminApi.users({page:p,limit:10,search:q}).then(setD).catch(()=>{});useEffect(()=>{load()},[p]);return <div className="page"><div className="head"><div><h1 className="title">Applications</h1><p className="sub">Applications represented by the existing User records.</p></div></div><div className="filters"><input className="input" placeholder="Search applicant..." value={q} onChange={e=>setQ(e.target.value)}/><div/><button className="btn primary" onClick={()=>{setP(1);load()}}><Search size={15}/> Search</button></div><section className="card"><div className="table"><table><thead><tr><th>Applicant</th><th>Phone</th><th>Vehicle</th><th>Docs</th><th>Status</th><th></th></tr></thead><tbody>{(d?.users||[]).map((u:any)=><tr key={u._id}><td>{u.name||"-"}</td><td>{u.phone}</td><td>{u.vehicleDetails||"-"}</td><td>{[u.rcFileUrl,u.claimedPrevious!=="no"?u.previousPolicyUrl:null,u.aadhaarFrontUrl,u.aadhaarBackUrl,u.panUrl].filter(Boolean).length}/{u.claimedPrevious==="no"?4:5}</td><td><span className={`badge ${u.status==="active"?"ok":u.status==="blocked"?"bad":"warn"}`}>{u.status}</span></td><td><Link className="btn" href={"/users/"+u._id}><Eye size={15}/></Link></td></tr>)}{!d?.users?.length&&<tr><td colSpan={6}><div className="empty">No applications.</div></td></tr>}</tbody></table></div></section></div>}
+"use client";
+
+import Link from "next/link";
+import { Eye } from "lucide-react";
+import UserList from "../../../components/UserList";
+import { docsCount } from "../../../lib/format";
+
+export default function Applications() {
+  return (
+    <UserList
+      title="Applications"
+      subtitle="Customer applications and how many documents each one has uploaded."
+      noun="applications"
+      searchAria="Search applications"
+      searchPlaceholder="Search applicant name, phone or email..."
+      columns={["Applicant", "Phone", "Vehicle", "Docs", "Status", "Action"]}
+      filters={["kyc", "status", "policy", "date", "sort"]}
+      emptyText="No applications."
+      renderRow={(u: any) => {
+        const d = docsCount(u);
+        return (
+          <tr key={u._id}>
+            <td>
+              <div className="who">
+                <span className="avatar" aria-hidden="true">
+                  {(u.name || u.phone || "?").trim().charAt(0).toUpperCase()}
+                </span>
+                <strong>{u.name || "-"}</strong>
+              </div>
+            </td>
+            <td>{u.phone}</td>
+            <td>{u.vehicleDetails || "-"}</td>
+            <td>
+              <span className={`badge ${d.have === d.need ? "ok" : d.have === 0 ? "neutral" : "warn"}`}>
+                {d.have}/{d.need}
+              </span>
+            </td>
+            <td>
+              <span className={`badge ${u.status === "active" ? "ok" : u.status === "blocked" ? "bad" : "warn"}`}>
+                {u.status}
+              </span>
+            </td>
+            <td>
+              <Link className="btn" href={"/users/" + u._id} aria-label={`View ${u.name || "applicant"}`}>
+                <Eye size={15} />
+                <span>View</span>
+              </Link>
+            </td>
+          </tr>
+        );
+      }}
+    />
+  );
+}

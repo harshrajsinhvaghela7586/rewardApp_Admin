@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { adminApi } from "../../../lib/api";
+import { Pagination } from "../../../components/ListKit";
 
 type Banner = {
   _id: string;
@@ -54,6 +55,7 @@ export default function BannersPage() {
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [pageNo, setPageNo] = useState(1);
 
   const [showForm, setShowForm] = useState(false);
   const [editingBanner, setEditingBanner] =
@@ -278,6 +280,11 @@ export default function BannersPage() {
     }
   );
 
+  const BANNER_PAGE = 10;
+  const bannerPages = Math.max(1, Math.ceil(filteredBanners.length / BANNER_PAGE));
+  const safePage = Math.min(pageNo, bannerPages);
+  const pagedBanners = filteredBanners.slice((safePage - 1) * BANNER_PAGE, safePage * BANNER_PAGE);
+
   return (
     <div className="page">
       {/* ================= HEADER ================= */}
@@ -336,7 +343,7 @@ export default function BannersPage() {
             placeholder="Search banners..."
             value={search}
             onChange={(e) =>
-              setSearch(e.target.value)
+              { setSearch(e.target.value); setPageNo(1); }
             }
           />
         </div>
@@ -345,7 +352,7 @@ export default function BannersPage() {
           className="select"
           value={status}
           onChange={(e) =>
-            setStatus(e.target.value)
+            { setStatus(e.target.value); setPageNo(1); }
           }
         >
           <option value="all">
@@ -421,7 +428,7 @@ export default function BannersPage() {
             </thead>
 
             <tbody>
-              {filteredBanners.map(
+              {pagedBanners.map(
                 (banner) => (
                   <tr key={banner._id}>
                     {/* IMAGE */}
@@ -538,6 +545,12 @@ export default function BannersPage() {
           </table>
         )}
       </div>
+
+      {filteredBanners.length > 0 && (
+        <section className="card">
+          <Pagination page={safePage} pages={bannerPages} total={filteredBanners.length} limit={BANNER_PAGE} noun="banners" onPage={setPageNo} />
+        </section>
+      )}
 
       {/* ================= ADD / EDIT MODAL ================= */}
 

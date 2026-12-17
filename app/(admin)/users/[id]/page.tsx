@@ -33,6 +33,12 @@ type LoadingAction =
   | "reward"
   | "";
 
+function smsNote(sms: string | undefined, base: string) {
+  if (sms === "sent") return `${base} The customer was notified by SMS.`;
+  if (sms === "failed") return `${base} The SMS could not be sent (the reward is saved). Check the Activity page.`;
+  return base;
+}
+
 export default function UserDetail() {
   const params =
     useParams<{ id: string }>();
@@ -44,6 +50,7 @@ export default function UserDetail() {
   const [data, setData] =
     useState<any>(null);
 
+  const [notice, setNotice] = useState("");
   const [error, setError] =
     useState("");
 
@@ -129,10 +136,12 @@ export default function UserDetail() {
 
       setAction("upload");
 
-      await adminApi.uploadPolicy(
+      const up: any = await adminApi.uploadPolicy(
         id,
         file
       );
+
+      setNotice(smsNote(up?.sms, "Policy uploaded."));
 
       await load(false);
     } catch (err: any) {
@@ -215,10 +224,12 @@ export default function UserDetail() {
       setError("");
       setAction("reward");
 
-      await adminApi.issue(
+      const res: any = await adminApi.issue(
         id,
         amount
       );
+
+      setNotice(smsNote(res?.sms, "Reward issued."));
 
       await load(false);
 
@@ -427,6 +438,13 @@ export default function UserDetail() {
         </button>
         </div>
       </div>
+
+      {notice && (
+        <div className="noticeBar" role="status">
+          <span>{notice}</span>
+          <button type="button" className="searchClear" aria-label="Dismiss" onClick={() => setNotice("")}>×</button>
+        </div>
+      )}
 
       {/* Error */}
       {error && (

@@ -19,7 +19,8 @@ export async function api<T=any>(path:string,opt:RequestInit={}):Promise<T>{
 export const adminApi={
  login:(email:string,password:string)=>api("/admin/login",{method:"POST",body:JSON.stringify({email,password})}),
  me:()=>api("/admin/me"),dashboard:()=>api("/admin/dashboard"),
- users:(p:any={})=>{const q=new URLSearchParams({page:String(p.page||1),limit:String(p.limit||10)});if(p.search)q.set("search",p.search);if(p.status)q.set("status",p.status);return api("/admin/users?"+q)},
+ users:(p:any={})=>{const q=new URLSearchParams({page:String(p.page||1),limit:String(p.limit||10)});for(const k of ["search","status","verified","kyc","policy","reward","from","to","sort"])if(p[k])q.set(k,String(p[k]));return api("/admin/users?"+q)},
+ activity:(p:any={})=>{const q=new URLSearchParams({page:String(p.page||1),limit:String(p.limit||10)});for(const k of ["search","action","from","to"])if(p[k])q.set(k,String(p[k]));return api("/admin/activity?"+q)},
  user:(id:string)=>api("/admin/users/"+id),
  createUser:(p:any)=>api("/admin/users",{method:"POST",body:JSON.stringify(p)}),
  updateUser:(id:string,p:any)=>api("/admin/users/"+id,{method:"PUT",body:JSON.stringify(p)}),

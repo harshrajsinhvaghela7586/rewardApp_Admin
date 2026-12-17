@@ -8,12 +8,15 @@ import {
 import {
   Eye,
   EyeOff,
+  Gift,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
 
 import { adminApi } from "../../lib/api";
+import Logo from "../../components/Logo";
 
 
 export default function Login() {
@@ -70,6 +73,23 @@ export default function Login() {
 
   return (
     <main className="login">
+      <section className="loginBrand" aria-hidden="true">
+        <div className="loginBrandTop">
+          <Logo size={44} />
+          <span>Vinsure</span>
+        </div>
+        <div className="loginBrandBody">
+          <h2>Insurance cashback, managed in one place.</h2>
+          <p>Review customer documents, upload policies and issue rewards securely.</p>
+          <ul>
+            <li><ShieldCheck size={18} /> Private, encrypted customer documents</li>
+            <li><Users size={18} /> Customers, applications and policies</li>
+            <li><Gift size={18} /> Reward cards with instant SMS alerts</li>
+          </ul>
+        </div>
+        <small>&copy; Vinsure. Authorised staff only.</small>
+      </section>
+
       <form
         className="loginbox"
         onSubmit={submit}
@@ -77,7 +97,7 @@ export default function Login() {
       >
         {/* LOGO */}
         <div className="logo">
-          <ShieldCheck size={25} />
+          <Logo size={44} />
         </div>
 
 
@@ -87,7 +107,7 @@ export default function Login() {
         </h1>
 
         <p className="loginSubtitle">
-          Manage Visezy Insurance securely.
+          Sign in to manage Vinsure securely.
         </p>
 
 
@@ -217,7 +237,7 @@ export default function Login() {
 
         {/* FOOTER */}
         <div className="loginFooter">
-          Secure Visezy Insurance Admin Portal
+          Secure Vinsure Admin Portal
         </div>
       </form>
     </main>

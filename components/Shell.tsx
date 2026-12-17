@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { adminApi } from "../lib/api";
+import Logo from "./Logo";
 
 const links = [
   ["/dashboard", "Dashboard", LayoutDashboard],
@@ -35,6 +36,8 @@ export default function Shell({
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
 
+  const [adminName, setAdminName] = useState("Admin");
+
   const path = usePathname();
   const router = useRouter();
 
@@ -42,6 +45,13 @@ export default function Shell({
     if (!localStorage.getItem("adminToken")) {
       router.replace("/login");
       return;
+    }
+
+    try {
+      const u = JSON.parse(localStorage.getItem("adminUser") || "{}");
+      if (u?.name) setAdminName(String(u.name));
+    } catch {
+      /* ignore a corrupted value */
     }
 
     adminApi
@@ -53,7 +63,8 @@ export default function Shell({
   if (!ready) {
     return (
       <div className="loading">
-        Loading admin panel...
+        <Logo size={44} />
+        <span>Loading admin panel...</span>
       </div>
     );
   }
@@ -67,8 +78,11 @@ export default function Shell({
     <div className="admin">
       <aside className={`side ${open ? "open" : ""}`}>
         <div className="brand">
-          <b>Vinsure</b>
-          <small>Admin</small>
+          <Logo size={38} />
+          <div className="brandText">
+            <b>Vinsure</b>
+            <small>Admin Console</small>
+          </div>
         </div>
 
         <nav className="nav">
@@ -119,15 +133,12 @@ export default function Shell({
             <Menu size={23} />
           </button>
 
-          <span
-            style={{
-              marginLeft: "auto",
-              color: "#667085",
-              fontSize: 13,
-            }}
-          >
-            Admin Panel
-          </span>
+          <div className="topUser">
+            <span className="topName">{adminName}</span>
+            <span className="avatar" aria-hidden="true">
+              {adminName.charAt(0).toUpperCase()}
+            </span>
+          </div>
         </header>
 
         {children}
