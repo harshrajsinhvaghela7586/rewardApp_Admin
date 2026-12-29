@@ -14,6 +14,7 @@ import {
   Ban,
   CheckCircle2,
   Gift,
+  Landmark,
   RefreshCw,
   Trash2,
   Upload,
@@ -31,6 +32,8 @@ type LoadingAction =
   | "upload"
   | "delete"
   | "reward"
+  | "bank"
+  | "payout"
   | "";
 
 function smsNote(sms: string | undefined, base: string) {
@@ -58,6 +61,10 @@ export default function UserDetail() {
     useState<LoadingAction>("page");
 
   const [reward, setReward] = useState("");
+
+  // Full bank details are only fetched when the admin asks (the view is logged) and hidden again after a minute
+  const [bankFull, setBankFull] = useState<any>(null);
+  const [bankTimer, setBankTimer] = useState<any>(null);
 
   const load = useCallback(
     async (
@@ -239,6 +246,49 @@ export default function UserDetail() {
         err?.message ||
         "Unable to issue reward."
       );
+    } finally {
+      setAction("");
+    }
+  }
+
+  async function handleShowBank() {
+    if (!id) return;
+    try {
+      setError("");
+      setAction("bank");
+      const res: any = await adminApi.bank(id);
+      setBankFull(res?.bank || { saved: false });
+      if (bankTimer) clearTimeout(bankTimer);
+      setBankTimer(setTimeout(() => setBankFull(null), 60000));
+    } catch (err: any) {
+      setError(err?.message || "Unable to load bank details.");
+    } finally {
+      setAction("");
+    }
+  }
+
+  function hideBank() {
+    if (bankTimer) clearTimeout(bankTimer);
+    setBankFull(null);
+  }
+
+  async function handlePayout(cardId: string, paid: boolean) {
+    try {
+      setError("");
+      let reference = "";
+      if (paid) {
+        const answer = window.prompt("Enter the bank transfer reference / UTR number (optional):", "");
+        if (answer === null) return;
+        reference = answer.trim().slice(0, 60);
+      } else if (!window.confirm("Mark this payout as pending again?")) {
+        return;
+      }
+      setAction("payout");
+      await adminApi.setPayout(cardId, paid ? "paid" : "pending", reference);
+      setNotice(paid ? "Payout marked as paid." : "Payout marked as pending.");
+      await load(false);
+    } catch (err: any) {
+      setError(err?.message || "Unable to update the payout.");
     } finally {
       setAction("");
     }
@@ -652,6 +702,45 @@ export default function UserDetail() {
   </div>
 </section>
 
+      {/* Bank details (cashback payout) */}
+      <section className="card sectionGap">
+        <div className="cardhead">
+          <div>
+            <strong>Bank details</strong>
+            <p className="sub">Where the cashback is sent. Opening the full details is recorded in the activity log.</p>
+          </div>
+
+          {data?.bank?.saved && !bankFull ? (
+            <button type="button" className="btn" onClick={handleShowBank} disabled={action !== ""}>
+              {action === "bank" ? <span className="loader" /> : <Landmark size={15} />}
+              <span>{action === "bank" ? "Loading..." : "Show full details"}</span>
+            </button>
+          ) : null}
+          {bankFull ? (
+            <button type="button" className="btn" onClick={hideBank}>
+              <span>Hide</span>
+            </button>
+          ) : null}
+        </div>
+
+        <div className="body details">
+          {data?.bank?.saved ? (
+            <>
+              <Detail label="Account holder" value={bankFull?.holderName || data.bank.holderName} />
+              <Detail label="Account number" value={bankFull?.accountNumber || `XXXXXX${data.bank.accountLast4}`} />
+              <Detail label="IFSC" value={bankFull?.ifsc || data.bank.ifsc} />
+              {bankFull ? <Detail label="UPI ID" value={bankFull.upi} /> : null}
+            </>
+          ) : (
+            <div className="empty">
+              <Landmark size={25} />
+              <strong>No bank details yet</strong>
+              <span>The customer has not added a bank account in the app.</span>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Policy */}
       <section className="card sectionGap">
         <div className="cardhead">
@@ -850,6 +939,7 @@ export default function UserDetail() {
                 <th>Status</th>
                 <th>Issued</th>
                 <th>Scratched</th>
+                <th>Payout</th>
               </tr>
             </thead>
 
@@ -896,13 +986,33 @@ export default function UserDetail() {
                         ).toLocaleString()
                         : "-"}
                     </td>
+
+                    <td>
+                      <span className={`badge ${card.payout?.status === "paid" ? "ok" : "warn"}`}>
+                        {card.payout?.status === "paid" ? "Paid" : "Pending"}
+                      </span>
+                      {card.payout?.status === "paid" && card.payout?.reference ? (
+                        <div className="sub">Ref: {card.payout.reference}</div>
+                      ) : null}
+                      <div style={{ marginTop: 6 }}>
+                        {card.payout?.status === "paid" ? (
+                          <button type="button" className="btn" disabled={action !== ""} onClick={() => handlePayout(card._id, false)}>
+                            <span>Mark pending</span>
+                          </button>
+                        ) : (
+                          <button type="button" className="btn primary" disabled={action !== ""} onClick={() => handlePayout(card._id, true)}>
+                            <span>Mark paid</span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 )
               )}
 
               {!scratchCards.length && (
                 <tr>
-                  <td colSpan={4}>
+                  <td colSpan={5}>
                     <div className="empty">
                       <Gift size={24} />
 
