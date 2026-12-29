@@ -29,6 +29,9 @@ export const adminApi={
  uploadPolicy:(id:string,f:File)=>{const x=new FormData();x.append("policy",f);return api("/admin/users/"+id+"/policy",{method:"POST",body:x})},
  deletePolicy:(id:string)=>api("/admin/users/"+id+"/policy",{method:"DELETE"}),
  cards:(id:string)=>api("/admin/users/"+id+"/scratch-cards"),
+ // Full bank details of a customer (every view is written to the activity log)
+ bank:(id:string)=>api("/admin/users/"+id+"/bank"),
+ setPayout:(cardId:string,status:"paid"|"pending",reference?:string)=>api("/admin/scratch-cards/"+cardId+"/payout",{method:"PATCH",body:JSON.stringify({status,reference:reference||""})}),
  // Documents are private: ask for a short-lived (2 minute) link, then open it
  fileLink:(id:string,field:string)=>api("/admin/users/"+id+"/files/"+field+"/link"),
  /* ================================================= */

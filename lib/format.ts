@@ -32,5 +32,9 @@ export const ACTION_LABELS: Record<string, string> = {
   REFERRAL_APPLIED: "Referral applied",
   SMS_SENT: "SMS sent",
   SMS_FAILED: "SMS failed",
+  BANK_DETAILS_SAVED: "Bank details saved",
+  BANK_DETAILS_VIEWED: "Bank details viewed",
+  PAYOUT_MARKED_PAID: "Payout marked paid",
+  PAYOUT_MARKED_PENDING: "Payout marked pending",
 };
 export const actionLabel = (a: string) => ACTION_LABELS[a] || a || "-";
